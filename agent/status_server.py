@@ -1,7 +1,10 @@
 """
 Local status web server for adam-control.
 Runs as a background thread inside the daemon.
-Adam bookmarks http://localhost:8765 to check his status.
+Adam can open it at http://localhost:8765 during free time. The daemon also
+writes the same page to STATUS_HTML every cycle, so he can open
+file:///var/lib/adam-control/status.html anytime (the school-only browser
+lockdown allows local files but not localhost).
 
 Shows: current mode, free budget, what's triggering the timer,
 per-site limits, per-app limits, and a plain-English explanation
@@ -14,7 +17,10 @@ import threading
 from datetime import datetime
 from pathlib import Path
 
+import grant as grant_mod
+
 PORT = 8765
+STATUS_HTML = "/var/lib/adam-control/status.html"
 
 USAGE_FILE    = "/var/lib/adam-control/usage.json"
 SITE_FILE     = "/var/lib/adam-control/site_usage.json"
@@ -62,12 +68,15 @@ def _build_page() -> str:
     site_limits = []
     app_limits  = []
     username    = "adam"
+    earned_only = False   # no general free window: free time only by award
     try:
         import yaml
         cfg = yaml.safe_load(open(CONFIG_FILE))
         site_limits = cfg.get("site_limits", [])
         app_limits  = cfg.get("app_limits", [])
         username    = cfg.get("target_user", "adam")
+        avail = (cfg.get("budget") or {}).get("available_hours") or {}
+        earned_only = bool(avail) and str(avail.get("start")) == str(avail.get("end"))
     except Exception:
         pass
 
@@ -101,7 +110,7 @@ def _build_page() -> str:
 
     # ── Free budget bar ──
     budget_html = ""
-    if free_limit > 0:
+    if free_limit > 0 and not earned_only:
         pct = _pct(free_used, free_limit)
         color = _bar_color(pct)
         budget_html = f"""
@@ -114,8 +123,26 @@ def _build_page() -> str:
         </div>"""
 
     # ── Timer status ──
+    grant   = grant_mod.active_grant()
+    paused  = grant_mod.paused_grant()
+    secs    = grant_mod.remaining_seconds()
+    g_mins  = (secs + 59) // 60
     if mode == "locked":
         timer_html = '<div class="status-box locked">🔒 Computer is locked</div>'
+        if paused:
+            timer_html += f'<div class="hint">You have {g_mins} min of free time saved for later.</div>'
+    elif paused:
+        timer_html = (f'<div class="status-box paused">⏸ Free time is <strong>paused</strong> — '
+                      f'<strong>{g_mins} min</strong> saved'
+                      '<div class="hint">Press the Free Time button on the top bar to start it.</div></div>')
+    elif mode == "free" and grant and grant.get("until"):
+        until = datetime.fromisoformat(grant["until"]).strftime("%-I:%M %p")
+        timer_html = (f'<div class="status-box counting">▶ Free time is running — '
+                      f'<strong>{g_mins} min left</strong> (ends {until})'
+                      '<div class="hint">Press the Free Time button on the top bar to pause it and save the rest.</div></div>')
+    elif earned_only and mode == "work":
+        timer_html = ('<div class="status-box work">📚 School-only mode — no free time saved'
+                      '<div class="hint">Finish chores or schoolwork and ask Dad to award free time.</div></div>')
     elif mode == "free" and counting:
         if kind == "vpn":
             detail = f'<div class="trigger">VPN active: <code>{trigger}</code></div>'
@@ -263,8 +290,8 @@ def _build_page() -> str:
         tables += f"""
         <div class="section">
           <div class="section-title">Today's usage — ranked by time</div>
-          <p class="ranked-note">Everything in "Free time" counted against your budget.
-          If a school site shows "⚠️ School?" — screenshot this and tell Dad.</p>
+          <p class="ranked-note">Sites used today. If a school site shows "⚠️ School?",
+          screenshot this and tell Dad so he can unblock it.</p>
           <table><tr><th>Domain</th><th>Time</th><th>Type</th></tr>
           {ranked_rows}</table>
         </div>"""
@@ -337,7 +364,7 @@ def _build_page() -> str:
 
 <div class="refresh">
   Auto-refreshes every 30 sec &nbsp;·&nbsp;
-  <a href="/">Refresh now</a>
+  <a href="">Refresh now</a>
 </div>
 </body>
 </html>"""
@@ -357,6 +384,18 @@ class _Handler(http.server.BaseHTTPRequestHandler):
 
     def log_message(self, *args):
         pass  # suppress access log noise
+
+
+def write_file():
+    """Write the page to STATUS_HTML (readable by Adam). Called each cycle."""
+    try:
+        p = Path(STATUS_HTML)
+        tmp = p.with_suffix(".tmp")
+        tmp.write_text(_build_page())
+        tmp.chmod(0o644)
+        tmp.replace(p)
+    except Exception:
+        pass
 
 
 def start():

@@ -740,6 +740,11 @@ def run_cycle(config: dict, elapsed: Optional[int] = None):
     # Notify Adam when counting state changes
     _notify_activity_change(config, username, counting, trigger, kind, free_limit)
 
+    # Status page as a local file — his browser allows file:// even in
+    # school-only mode, when http://localhost is blocked.
+    import status_server
+    status_server.write_file()
+
     _last_mode = mode
 
 
