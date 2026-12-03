@@ -3,3 +3,4 @@
 # A host matching any entry here is never blocked by block_domains.
 pendo.io     # Canvas in-app-guide helper
 github.io    # GitHub Pages (project pages / programming docs)
+easyweek.io      # driving-lesson booking (keep working if the .io ban returns)

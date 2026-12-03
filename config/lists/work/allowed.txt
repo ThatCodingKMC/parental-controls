@@ -212,6 +212,21 @@ mapquest.com         # maps/directions (job/interview locations)
 
 # ── Government / DMV ──────────────────────────────────────────────────────────
 flhsmv.gov           # Florida DMV — driver license / permit
+fl.us                # Florida state/county government sites
+
+# ── Driver's ed (permit / TLSAE course, driving lessons) — added 2026-12-03 ──
+teendrivereducation.com
+highwaytrafficschool.com
+driveredtogo.com
+floridasafetycouncil.org
+cheapestinflorida.com
+cyberactiveonline.com
+andinadrivingschool.com
+bestdrivingschoolfl.com
+easyweek.io          # lesson-booking widget used by driving schools
+hsforms.net          # HubSpot sign-up forms on the course sites
+tildacdn.com         # Tilda site-builder assets (driving school sites)
+tildacdn.net
 
 # ── Shared CDN (explicitly requested) ─────────────────────────────────────────
 # Needed for school / Webcourses (and flhsmv.gov) — their assets are served
