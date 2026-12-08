@@ -240,3 +240,10 @@ cloudflare.com       # Cloudflare challenge/turnstile — gates many school site
 amazonaws.com        # AWS — serves e-textbook content. WARNING: broadest CDN of
                      # all; also un-blocks anything else hosted on AWS. Watch for
                      # games slipping through; scope to specific buckets if so.
+
+# ── Shopping / links (added 2026-12-08) ───────────────────────────────────────
+amazon.com           # shopping (Prime Video + Luna cloud gaming blocked in urls.txt)
+media-amazon.com     # Amazon product images/scripts
+ssl-images-amazon.com
+bit.ly               # link shortener: the redirect works, but the destination
+                     # still has to be allowed on its own
