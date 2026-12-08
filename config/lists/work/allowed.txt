@@ -93,6 +93,7 @@ merriam-webster.com
 # never burn free-time budget.
 proton.me            # email
 duckduckgo.com       # search
+bing.com             # search (safe search forced; image search always blocked)
 # Discord: time-restricted. Whitelisted here, but the daemon force-blocks these
 # OUTSIDE its allowed windows (last 5 min of each half hour — xx:25-29 and
 # xx:55-59 — plus after 10pm and before 9am).
