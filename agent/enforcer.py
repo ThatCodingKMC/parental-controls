@@ -110,7 +110,8 @@ BROWSER_POLICY_FILE = "/etc/chromium/policies/managed/adam-control-mode.json"
 # Always allowed in the browser: internal pages (new tab, settings) and local
 # files — Dad allows Adam's own projects and downloaded PDFs. (Chromium can't
 # filter file:// by type, so this allows any local file.)
-_BROWSER_ALWAYS_OK = ["chrome://*", "chrome-search://*", "about:blank", "file://*"]
+_BROWSER_ALWAYS_OK = ["chrome://*", "chrome-search://*", "about:blank", "file://*",
+                      "devtools://*"]   # DevTools (coding/debugging); can't bypass the filter
 
 
 def set_browser_lockdown(allow_domains: Optional[List[str]]):
