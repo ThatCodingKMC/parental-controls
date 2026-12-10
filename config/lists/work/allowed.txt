@@ -247,3 +247,82 @@ media-amazon.com     # Amazon product images/scripts
 ssl-images-amazon.com
 bit.ly               # link shortener: the redirect works, but the destination
                      # still has to be allowed on its own
+
+# ══ Added 2026-12-09: from Adam's blocked-site screenshots + block log ════════
+# ── School: Microsoft 365 login/email pieces (EFSC Outlook) ──────────────────
+static.microsoft     # Outlook web app scripts (was blocked 1,200+ times)
+msauthimages.net     # Microsoft sign-in page branding
+msftauthimages.net
+microsoftazuread-sso.com  # EFSC single sign-on probe
+office365.com        # Outlook autodiscover
+# ── School: research & course sites ──────────────────────────────────────────
+edu                  # all universities/colleges (.edu), e.g. princeton.edu
+gov                  # all US government (.gov) — DMV, jobs, forms
+wikimedia.org        # Wikimedia Commons + Wikipedia's images (upload.wikimedia.org)
+libretexts.net       # LibreTexts styles/assets (pages loaded unstyled without it)
+myflvs.net           # Florida Virtual School helper/chatbot
+publicdomainreview.org
+fortelabs.com        # commonplace-book article (humanities assignment)
+wp.com               # WordPress images/assets used by many blogs
+openai.com           # ChatGPT images + login
+# ── Driver's license ─────────────────────────────────────────────────────────
+seminolecounty.tax   # Seminole County Tax Collector — road tests
+stateofflorida.com   # FL license info
+
+# ── CAPTCHAs (job applications, logins and sign-ups fail without these) ─────
+recaptcha.net        # Google reCAPTCHA alt domain (Indeed's "reCAPTCHA went wrong")
+hcaptcha.com
+arkoselabs.com       # Arkose / FunCaptcha (Microsoft, Roblox-style puzzles)
+funcaptcha.com
+captcha-delivery.com # DataDome
+px-cdn.net           # HUMAN / PerimeterX ("press & hold")
+perimeterx.net
+geetest.com
+friendlycaptcha.com
+mtcaptcha.com
+
+# ── Job applications: applicant-tracking systems + job boards ────────────────
+paradox.ai           # "Olivia" chat apply (Darden/Olive Garden, McDonald's, etc.)
+myworkdayjobs.com    # Workday
+workday.com
+myworkday.com
+greenhouse.io
+lever.co
+icims.com
+jibeapply.com
+taleo.net
+oraclecloud.com      # Oracle Recruiting career sites
+successfactors.com
+smartrecruiters.com
+jobvite.com
+ultipro.com          # UKG
+ukg.com
+adp.com
+workable.com
+bamboohr.com
+applytojob.com       # JazzHR
+jazzhr.com
+breezy.hr
+ashbyhq.com
+paycom.com
+paycomonline.net
+paycor.com
+dayforcehcm.com
+csod.com             # Cornerstone
+brassring.com
+avature.net
+phenompeople.com
+eightfold.ai
+hirevue.com          # video interviews
+harver.com           # assessments
+talentreef.com       # restaurant/retail hiring
+hireology.com
+fountain.com
+workstream.us
+apploi.com
+mchire.com           # McDonald's
+employflorida.com    # Florida state job board
+darden.com
+publix.com
+publix.jobs
+target.com
