@@ -27,6 +27,19 @@ SITE_FILE     = "/var/lib/adam-control/site_usage.json"
 PROXY_FILE    = "/var/lib/adam-control/proxy_rules.json"
 ACTIVITY_FILE = "/var/lib/adam-control/activity_state.json"
 CONFIG_FILE   = "/etc/adam-control/schedule.yaml"
+BLOCKED_FILE  = "/var/lib/adam-control/blocked_recent.json"
+
+# Ad/tracking hosts that get blocked constantly and never break anything.
+# Hidden from "Recently blocked" so the real culprits stand out.
+_BLOCK_NOISE = (
+    "googletagmanager.com", "google-analytics.com", "doubleclick.net",
+    "googleadservices.com", "googlesyndication.com", "adtrafficquality.google",
+    "newrelic.com", "nr-data.net", "cloudflareinsights.com", "hotjar.com",
+    "clarity.ms", "scorecardresearch.com", "quantserve.com", "pardot.com",
+    "ispot.tv", "browser-update.org", "withgoogle.com", "segment.io",
+    "segment.com", "facebook.net", "adnxs.com", "criteo.com", "taboola.com",
+    "outbrain.com", "amazon-adsystem.com", "bing.net", "msn.com",
+)
 
 
 def _read(path: str) -> dict:
@@ -296,6 +309,8 @@ def _build_page() -> str:
           {ranked_rows}</table>
         </div>"""
 
+    tables += _recent_blocks_html()
+
     updated_str = ""
     if updated:
         try:
@@ -349,6 +364,7 @@ def _build_page() -> str:
   .tag.school {{ background:#0d2010; color:#4caf50; border:1px solid #2d5a3d }}
   .tag.free   {{ background:#1a1a00; color:#aaa; border:1px solid #333 }}
   .tag.warn   {{ background:#2d1f00; color:#ffb74d; border:1px solid #664400 }}
+  .dim {{ color:#555 }}
   .ranked-note {{ font-size:12px; color:#555; margin-bottom:10px; line-height:1.5 }}
 </style>
 </head>
@@ -368,6 +384,57 @@ def _build_page() -> str:
 </div>
 </body>
 </html>"""
+
+
+def _recent_blocks_html(limit: int = 30) -> str:
+    """'Recently blocked' table: what the filter stopped in the last 24h,
+    and which page was loading it — so a broken page (CAPTCHA, login,
+    missing styles) can be traced to the exact site to unblock."""
+    import html, time
+    from urllib.parse import urlsplit
+    data = _read(BLOCKED_FILE)
+    cutoff = time.time() - 24 * 3600
+    rows = []
+    for root, e in sorted(data.items(), key=lambda kv: -kv[1].get("last", 0)):
+        if e.get("last", 0) < cutoff or root in _BLOCK_NOISE:
+            continue
+        reason = str(e.get("reason", ""))
+        if reason.startswith("Computer is locked") or root.startswith("discord"):
+            continue   # expected blocks, not problems
+        if reason == "Not in allowed list":
+            why = "Not on the school list"
+        elif reason == "URL pattern":
+            why = "This part of the site is blocked"
+        elif "time limit" in reason:
+            why = reason
+        elif "open socket cut" in reason:
+            why = "Cut off when free time ended"
+        else:
+            why = "Always blocked"
+        try:
+            site = urlsplit(e.get("sample", "")).hostname or root
+        except Exception:
+            site = root
+        page = e.get("page", "")
+        when = datetime.fromtimestamp(e["last"]).strftime("%-I:%M %p")
+        on = f"<code>{html.escape(page)}</code>" if page else '<span class="dim">—</span>'
+        rows.append(f"<tr><td>{when}</td><td><code>{html.escape(site)}</code></td>"
+                    f"<td>{on}</td><td>{html.escape(why)}</td></tr>")
+        if len(rows) >= limit:
+            break
+    body = ("".join(rows) if rows else
+            '<tr><td colspan="4" class="dim">Nothing blocked in the last 24 hours.</td></tr>')
+    return f"""
+        <div class="section">
+          <div class="section-title">Recently blocked</div>
+          <p class="ranked-note">If a page won't work (a CAPTCHA fails, a login hangs, a page
+          looks broken), check here right after it happens. The site in the first column is
+          what got blocked; "While on" is the page you were using. Screenshot this and send it
+          over so the right site can be unblocked. Pages the browser itself blocks
+          ("…is blocked — your organization doesn't allow…") already name the site on screen.</p>
+          <table><tr><th>Time</th><th>Blocked site</th><th>While on</th><th>Why</th></tr>
+          {body}</table>
+        </div>"""
 
 
 class _Handler(http.server.BaseHTTPRequestHandler):

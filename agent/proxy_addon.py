@@ -72,26 +72,51 @@ class AdamControl:
         self._rules: dict = {}
         self._rules_mtime: float = 0.0
         self._last_reload: float = 0.0
-        self._blocked: dict = {}          # root_domain -> {count,last,reason,sample}
+        self._blocked: dict = {}          # root_domain -> {count,last,reason,sample,page}
         self._blocked_write: float = 0.0  # throttle writes to BLOCKED_FILE
+        try:                              # keep the list across proxy restarts
+            self._blocked = json.loads(Path(BLOCKED_FILE).read_text())
+        except Exception:
+            pass
 
     # ── Block logging (debug: what's getting blocked) ─────────────────────────
 
-    def _log_block(self, host: str, url: str, reason: str):
+    def _log_block(self, host: str, url: str, reason: str, page: str = ""):
+        """Record a block. `page` is the site that was loading it (from the
+        Referer/Origin header), so Adam's status page can say e.g.
+        "recaptcha.net — while on smartapply.indeed.com"."""
         root = self._root_domain(host)
         now = time.time()
         e = self._blocked.get(root, {"count": 0})
+        is_new = now - e.get("last", 0) > 60            # new, or quiet for a minute
         e.update(count=e["count"] + 1, last=now, reason=reason, sample=url[:200])
+        if page and self._root_domain(page) != root:
+            e["page"] = page
         self._blocked[root] = e
         if len(self._blocked) > 100:                     # keep the map bounded
             oldest = min(self._blocked, key=lambda k: self._blocked[k]["last"])
             del self._blocked[oldest]
-        if now - self._blocked_write >= 5:               # write at most every 5s
+        # Write at most every 5s, but always when something newly appears, so a
+        # one-off block (like a CAPTCHA script) shows up right away.
+        if is_new or now - self._blocked_write >= 5:
             self._blocked_write = now
             try:
                 Path(BLOCKED_FILE).write_text(json.dumps(self._blocked, default=str))
             except Exception:
                 pass
+
+    @staticmethod
+    def _page_host(flow) -> str:
+        """Host of the page that made this request (Referer, else Origin)."""
+        from urllib.parse import urlsplit
+        for h in ("Referer", "Origin"):
+            v = flow.request.headers.get(h, "")
+            if v:
+                try:
+                    return (urlsplit(v).hostname or "").lower()
+                except Exception:
+                    pass
+        return ""
 
     # ── Rule loading ─────────────────────────────────────────────────────────
 
@@ -259,7 +284,7 @@ class AdamControl:
 
         blocked, reason, message = self._check(host, url)
         if blocked:
-            self._log_block(host, url, reason)
+            self._log_block(host, url, reason, self._page_host(flow))
             flow.response = http.Response.make(
                 403,
                 BLOCK_HTML.format(reason=reason, message=message or "Come find Dad if you need access."),
