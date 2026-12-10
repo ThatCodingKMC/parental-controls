@@ -1,0 +1,11 @@
+# block_exact — judged "never" (score 10). Suffix-aware.
+# Kyle's review decisions go to rules.txt on the Pi; this is the starter list.
+pornhub.com
+xvideos.com
+xhamster.com
+xnxx.com
+redtube.com
+youporn.com
+rule34.xxx
+hentaihaven.com
+nhentai.net

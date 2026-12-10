@@ -1,3 +1,8 @@
+# allow_exact — sites already judged "always fine" (score 1, allowed silently,
+# never put in the hard file). Seeded from Kyle's old school whitelist.
+# Suffix-aware: indeed.com also covers smartapply.indeed.com.
+# Kyle's review decisions go to /var/lib/adam-control/self/rules.txt on the Pi,
+# not here.
 # WHITELIST for work mode.
 # If this file has any entries, ONLY these domains are allowed during work windows.
 # Delete all entries (or leave only comments) to switch to blacklist-only mode.

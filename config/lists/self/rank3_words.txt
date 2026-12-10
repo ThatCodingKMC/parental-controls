@@ -1,0 +1,14 @@
+# Adult rank 3 — suspicious, might be innocent (score 8). Matched as a whole
+# word of the site name only (so "stripe" doesn't hit "strip").
+# New words should start here, not in rank 1.
+# Lines starting with re: are patterns.
+strip
+fap
+bdsm
+sex
+# "x" glued to a dash or digit, x-videos style
+re:(^|[.-])x[-0-9]|[-0-9]x($|[.-])
+# "red" + streaming words
+re:red(tube|stream|cam|clips?|videos?|xxx)
+# 18+ sites
+re:(^|[^0-9])18(plus|xxx|only)

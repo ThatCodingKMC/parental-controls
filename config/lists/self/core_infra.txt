@@ -1,0 +1,18 @@
+# Core infrastructure — score 0, always allowed silently. If these break,
+# CAPTCHAs, logins and job applications break.
+recaptcha
+hcaptcha
+challenges.cloudflare
+accounts.google
+login.microsoftonline
+okta
+gstatic
+googleapis
+arkoselabs
+funcaptcha
+captcha-delivery
+geetest
+friendlycaptcha
+mtcaptcha
+perimeterx
+px-cdn.net

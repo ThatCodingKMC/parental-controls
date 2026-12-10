@@ -1,163 +1,26 @@
-# adam-control configuration
-# Edit this file and run ./deploy.sh to push changes to Adam's computer.
+# adam-control configuration — SELF-MANAGEMENT MODE (since 2026-12-10)
+#
+# Adam manages himself under his own rules (his "Blacklist Filter System —
+# Spec v3"). This tool only observes and tracks, plus the rules Adam wrote:
+#   - word lists:        config/lists/self/*.txt   (edit here, then ./deploy.sh)
+#   - Kyle's rulings:    on the Pi, via ./review.sh (no deploy needed)
+#   - free-time bank:    ./award.sh <minutes>
+#
+# There is no overnight lock, school whitelist, Discord window or app limit.
+# The previous strict setup is archived in git tag `control-v1`;
+# ./restore-control-v1.sh brings it back.
 
 target_user: adam
-check_interval: 53
+check_interval: 30   # seconds between daemon checks
 
-# ─── Computer ON/OFF Hours ───────────────────────────────────────────────────
-# Hard lock — outside these hours he is logged out. Nothing overrides this.
-# NOTE: keys MUST stay quoted ("on"/"off"). Unquoted on/off are read by YAML
-# as booleans (true/false), which silently breaks the lock.
-computer_hours:
-  "on":  "06:30"   # computer becomes usable at this time
-  "off": "00:30"   # computer logs out / locks at this time
-
-# ─── Total Daily Screen Time Cap ─────────────────────────────────────────────
-# Hard cap on total active minutes per day. 0 = no cap.
-daily_limit:
-  weekday: 0
-  weekend: 0
-
-# ─── Mode Strategy ───────────────────────────────────────────────────────────
-# "schedule" → fixed clock windows (see schedule: below)
-# "budget"   → daily free-time pool, usable whenever
-mode_strategy: budget
-
-# ── Option A: Schedule Windows ───────────────────────────────────────────────
-schedule:
-  weekday:
-    - start: "18:30"
-      end: "19:30"
-      mode: work
-    - start: "19:30"
-      end: "22:00"
-      mode: free
-    - start: "22:00"
-      end: "00:30"
-      mode: work
-
-  weekend:
-    - start: "09:00"
-      end: "12:00"
-      mode: work
-    - start: "12:00"
-      end: "16:00"
-      mode: free
-    - start: "16:00"
-      end: "22:00"
-      mode: work
-    - start: "22:00"
-      end: "00:30"
-      mode: free
-
-# ── Option B: Budget ──────────────────────────────────────────────────────────
-# Free budget can only be spent during available_hours (optional).
-# Change start to e.g. "17:00" to force work mode before then.
-budget:
-  # EARNED TIME ONLY: there is no general free time. The empty 00:00–00:00
-  # window below is never open, so he's in work mode (school whitelist) all
-  # day. Free time is awarded by Dad for chores/work: ./award.sh <minutes>
-  # (awards stack; the browser closes when awarded time runs out).
-  free_minutes:          # unused while the window is empty (0 = unlimited!)
-    weekday: 180
-    weekend: 180
-  available_hours:
-    start: "00:00"
-    end:   "00:00"
-
-# ─── Blocking ────────────────────────────────────────────────────────────────
-# Two tiers only:
-#
-#   always  → blocked in every mode, 24/7
-#   work    → work mode is whitelist-only: anything not in allow_domains is blocked.
-#             block_urls and block_apps apply on top of the whitelist.
-#
-# Drop .txt files into config/lists/<tier>/blocked/ for domains,
-# config/lists/<tier>/blocked_apps.txt for apps.
-# File values and inline values are merged.
-
-blocking:
-
-  always:
-    block_domains:
-      - pornhub.com
-      - xvideos.com
-      - xhamster.com
-      - xnxx.com
-      - redtube.com
-      - rule34.xxx
-    block_urls:
-      - 'reddit\.com/r/(nsfw|gonewild|porn|sex|realgirls|amateur|rule34|hentai)'
-      - 'youtube\.com/shorts'
-    block_apps: []
-
-  work:
-    # Whitelist — ONLY these domains pass during work mode.
-    # Everything else is blocked automatically. No separate blacklist needed.
-    allow_domains:
-      - easternflorida.edu
-      - efsc.instructure.com
-      - canvas.easternflorida.edu
-      - brightspace.com
-      - flvs.net
-      - khanacademy.org
-      - wikipedia.org
-      - duolingo.com
-      - quizlet.com
-      - desmos.com
-      - wolframalpha.com
-      - docs.google.com
-      - drive.google.com
-      - classroom.google.com
-      - mail.google.com
-      - accounts.google.com
-      - google.com
-      - office.com
-      - microsoft.com
-      - microsoftonline.com
-      - sharepoint.com
-      - teams.microsoft.com
-      - outlook.com
-      - zoom.us
-      - zoomgov.com
-      - dictionary.com
-      - merriam-webster.com
-    # URL patterns blocked even on whitelisted sites
-    block_urls:
-      - 'khanacademy\.org/(computer-programming|cs)(/|$)'
-    # Apps killed during work mode
-    block_apps:
-      - steam
-      - roblox
-      - minecraft
-      - lutris
-      - heroic
-      - vlc
-
-# ─── Per-Site Time Limits ─────────────────────────────────────────────────────
-# A "site" can be an exact domain (youtube.com) or a suffix group (*.io),
-# which aggregates wall-clock minutes across every host sharing that suffix.
-site_limits:
-  - site: twitch.tv
-    minutes: 30
-    applies_in: [free]
-  - site: roblox.com
-    minutes: 60
-    applies_in: [free]
-  # (*.io time-limit removed — all .io is now hard-blocked 24/7 via
-  #  config/lists/always/blocked/distractions.txt)
-
-# ─── Per-App Time Limits ──────────────────────────────────────────────────────
-app_limits:
-  - app: steam
-    minutes: 90
-    applies_in: [free]
-  - app: minecraft
-    minutes: 60
-    applies_in: [free]
-  - app: roblox
-    minutes: 60
-    applies_in: [free]
-
-# ─── Notifications ───────────────────────────────────────────────────────────
-lock_message: "Computer time is over. Come find me if you need more time."
+observe:
+  # Apps whose running time is tracked (observation only — nothing is killed).
+  apps:
+    - steam
+    - minecraft
+    - roblox
+    - lutris
+    - heroic
+    - vlc
+    - firefox
+    - discord

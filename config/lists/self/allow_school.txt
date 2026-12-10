@@ -1,0 +1,19 @@
+# School words — override blocked endings / game words (score 3, still logged once).
+# A word matches whole parts of the site name: "docs.google" matches docs.google.com.
+canvas
+instructure
+efsc.edu
+easternflorida
+flvs.net
+ebscohost
+jstor
+khanacademy
+wikipedia
+smarthistory
+quizlet
+metmuseum
+library
+scholar.google
+docs.google
+drive.google
+classroom.google

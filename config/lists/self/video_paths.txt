@@ -1,0 +1,7 @@
+# Short-video sections inside big sites (matched in the full address).
+# "shorts" and "reels" in Adam's list mean these; the rest of each site stays open.
+youtube.com/shorts
+youtubei/v1/reel
+instagram.com/reels
+instagram.com/reel/
+facebook.com/reel

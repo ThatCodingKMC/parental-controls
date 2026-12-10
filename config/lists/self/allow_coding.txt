@@ -1,0 +1,17 @@
+# Coding words — this is where overriding .io pays off.
+github
+gitlab
+stackoverflow
+codepen
+codesandbox
+codewars
+freecodecamp
+python
+developer.mozilla
+nodejs
+npmjs
+w3schools
+replit
+codecademy
+regex101
+vscode.dev

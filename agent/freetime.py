@@ -1,23 +1,20 @@
 #!/usr/bin/python3 -Es
 """
-Adam's own Free Time switch. He runs it through sudo (a sudoers rule allows
-exactly this file, no password), so it can only pause or resume time his
-parent already awarded. It can't add time.
+Adam's free-time command (runs through sudo; a sudoers rule allows exactly
+this file without a password). It can spend banked time and end a session,
+never add time. The same buttons are on the status page (localhost:8765).
 
-  freetime          — toggle: pause if running, start if paused
-  freetime pause
-  freetime resume
+  freetime            — status
+  freetime start N    — start N minutes of free time from the bank
+  freetime end        — end free time now; unused minutes go back to the bank
   freetime status
-
-The daemon watches the grant file and applies the change within a second
-or two. Pausing closes the browser and goes back to school-only mode.
 """
 
 import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import grant
+import bank
 import enforcer
 
 USER = "adam"
@@ -28,58 +25,32 @@ def _tell(title: str, body: str):
     enforcer._notify(USER, title, body)
 
 
-def _mins(secs: int) -> str:
-    m = max(1, round(secs / 60)) if secs > 0 else 0
-    return f"{m} min"
-
-
-def do_pause():
-    left = grant.pause()
-    if left:
-        _tell("⏸ Free time paused",
-              f"{_mins(left)} saved for later. Back to school-only mode.")
-    else:
-        do_status()
-
-
-def do_resume():
-    until = grant.resume()
-    if until:
-        _tell("▶ Free time started",
-              f"{_mins(grant.remaining_seconds())} — runs until {until:%-I:%M %p}. "
-              "Press Free Time again to pause it.")
-    else:
-        do_status()
-
-
-def do_status():
-    if grant.paused_grant():
-        _tell("⏸ Free time is paused",
-              f"{_mins(grant.remaining_seconds())} saved. Press Free Time to start it.")
-    elif (g := grant.active_grant()) and g.get("mode") == "free":
+def status():
+    d = bank.load()
+    bal = bank.balance_minutes(d)
+    if bank.active(d):
+        left = (bank.session_left_seconds(d) + 59) // 60
         _tell("▶ Free time is running",
-              f"{_mins(grant.remaining_seconds())} left. Press Free Time to pause it.")
+              f"{left} min left (ends {bank.session_end(d):%-I:%M %p}). {bal} min more in the bank.")
+    elif bal:
+        _tell("⏸ Free time is off", f"{bal} min in your bank. Start some with: freetime start <minutes>")
     else:
-        _tell("No free time saved", "Finish chores or work and ask Dad to award some.")
+        _tell("No free time saved", "Ask Kyle to award some for chores or schoolwork.")
 
 
 def main():
-    cmd = (sys.argv[1] if len(sys.argv) > 1 else "toggle").lower()
-    if cmd == "toggle":
-        if grant.paused_grant():
-            do_resume()
-        elif (g := grant.active_grant()) and g.get("mode") == "free":
-            do_pause()
-        else:
-            do_status()
-    elif cmd == "pause":
-        do_pause()
-    elif cmd in ("resume", "start"):
-        do_resume()
+    a = sys.argv[1:]
+    cmd = (a[0] if a else "status").lower()
+    if cmd == "start" and len(a) > 1 and a[1].isdigit():
+        ok, msg = bank.start(int(a[1]))
+        _tell("▶ Free time started" if ok else "Free time", msg)
+    elif cmd in ("end", "stop", "pause"):
+        ok, msg = bank.end("Adam")
+        _tell("⏹ Free time ended" if ok else "Free time", msg)
     elif cmd == "status":
-        do_status()
+        status()
     else:
-        print("Usage: freetime [toggle|pause|resume|status]")
+        print(__doc__)
         sys.exit(1)
 
 

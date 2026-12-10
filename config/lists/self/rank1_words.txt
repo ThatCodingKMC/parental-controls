@@ -1,0 +1,15 @@
+# Adult rank 1 — the code is SURE (score 10). Humans only: add carefully.
+# Matched anywhere in the site name, after word_exceptions are removed.
+porn
+porno
+pornhub
+xnxx
+redtube
+xvideos
+youporn
+masturbation
+masturbate
+hentai
+onlyfans
+camgirl
+camwhore

@@ -6,7 +6,7 @@
 #   ./screens.sh 2026-11-21 — only show that day
 #
 # Screenshots are taken about every 7 min (randomly 5–9) while he's logged
-# in, tagged FREE or WORK by the mode at the time. The Pi keeps the last 24
+# in, tagged FREE (free-time session) or NORMAL. The Pi keeps the last 24
 # hours, and ~/adam-screens mirrors it: older copies here are deleted on sync.
 
 set -euo pipefail
@@ -44,12 +44,12 @@ body{{font:14px system-ui,sans-serif;margin:16px;background:#111;color:#eee}}
 h2 small{{color:#999;font-weight:normal}}
 .g{{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:10px}}
 a{{color:inherit;text-decoration:none;background:#222;border-radius:6px;overflow:hidden;border:3px solid #444}}
-a.work{{border-color:#c33}} a.free{{border-color:#3a3}}
+a.normal{{border-color:#36c}} a.work{{border-color:#c33}} a.free{{border-color:#3a3}}
 img{{width:100%;display:block;aspect-ratio:16/9;object-fit:cover}}
 span{{display:block;padding:4px 8px}}
 </style>
 <h1>Adam's screen</h1>
-<p>Red = taken during WORK (school-only) time, green = FREE time. Click a shot to see it full size.</p>
+<p>Blue = normal time, green = during a FREE-time session (red = old school-only shots). Click a shot to see it full size.</p>
 {''.join(parts) or '<p>No screenshots yet.</p>'}"""
 (root / "index.html").write_text(page)
 print(f"-> {total} screenshots")

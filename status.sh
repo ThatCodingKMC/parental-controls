@@ -2,8 +2,8 @@
 # Check the current status of adam-control on his computer.
 #
 # Usage:
-#   ./status.sh          — show full status dashboard (terminal)
-#   ./status.sh web      — open the ranked web dashboard in your browser
+#   ./status.sh          — bank, free time, today's summary, what's waiting
+#   ./status.sh web      — open Adam's status page (his view) in your browser
 #   ./status.sh blocked  — show domains recently blocked by the proxy
 #   ./status.sh logs     — tail live daemon logs
 #   ./status.sh proxy    — tail live proxy logs
@@ -16,7 +16,7 @@ CMD="${1:-status}"
 
 case "$CMD" in
   status|"")
-    ssh "$TARGET" "sudo python3 /opt/adam-control/status.py"
+    ssh "$TARGET" "sudo python3 /opt/adam-control/selfctl.py status"
     ;;
   web)
     echo "Opening http://localhost:8765 (via SSH tunnel to $TARGET)..."

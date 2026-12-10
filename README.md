@@ -1,84 +1,68 @@
 # Project Saving Private Adam
 
-Parental control system for Adam's Linux computer. Runs entirely on his
-machine, managed remotely over SSH from your machine.
+Runs on Adam's Raspberry Pi, managed over SSH from your machine.
 
----
+## Current mode: SELF-MANAGEMENT (since 2026-12-10)
 
-## Your scripts (run from your machine)
+Adam manages himself under **his own rules** (his "Blacklist Filter System —
+Spec v3"). The tool observes and tracks; the only blocking is what Adam's
+spec asks for. There is no overnight lock, school whitelist, Discord window
+or app limit.
+
+The previous strict setup is archived in git tag **`control-v1`**.
+`./restore-control-v1.sh` puts it back (commits and deploys it).
+
+### Your scripts
 
 ```bash
-./deploy.sh              # push changes, restart daemon (~5 seconds)
-./grant.sh free 60       # give 60 min of free time right now
-./grant.sh free 30 +     # extend current grant by 30 min
-./grant.sh work 45       # force work mode for 45 min
-./grant.sh clear         # cancel grant, back to normal schedule
-./grant.sh status        # show current grant
-./status.sh              # full status dashboard
-./status.sh logs         # tail live daemon logs
-./status.sh proxy        # tail live proxy logs
+./award.sh               # his bank, free time running?, today's summary, what's waiting
+./award.sh 30            # add 30 min to his free-time bank (he starts it when he chooses)
+./award.sh take 30       # remove 30 min from his bank
+./award.sh stop          # end his running free time (unused minutes go back to his bank)
+./review.sh              # 🚨 alerts, requests, then the weekly hard file — one key per site
+./review.sh rules        # list site rules;  ./review.sh rule SITE MODE [N | HH:MM-HH:MM]
+./review.sh check SITE   # how the filter scores a site right now
+./review.sh sealed       # the sealed adult-suspect log (never shown otherwise)
+./alerts.sh --install    # desktop pings here when he presses 🚨 or sends a request
+./screens.sh             # screenshots (~every 7 min, last 24 h)
+./status.sh web          # his status page, through an SSH tunnel
+./deploy.sh              # push code / word-list changes
 ```
 
----
+### Adam's rules (what the filter does)
 
-## Day-to-day workflow
+Every site gets a score from 0 to 10 (see [agent/filter_engine.py](agent/filter_engine.py)):
 
-**Change a rule:** Edit [config/schedule.yaml](config/schedule.yaml) or drop
-a `.txt` file into [config/lists/](config/lists/), then run `./deploy.sh`.
+| Score | What | Result |
+|---|---|---|
+| 0 | CAPTCHA/login infrastructure, any .edu / .gov | allowed |
+| 1 | judged fine (allow_exact, or your "allow forever") | allowed |
+| 3 | unknown site, school/driving/jobs/coding word, free time, 🚨 pass | allowed; new pages go in the hard file once |
+| 5 | blocked ending: .pro .fun .gg (.io off) | blocked outside free time |
+| 6 | his own free-time block list; a site rule says "not now" | blocked |
+| 7 | game / short-video word (crazygames, poki, twitch, YouTube Shorts…) | blocked outside free time |
+| 8–10 | adult (3 ranks) or your "block forever" | always blocked; adult → sealed log only |
 
-**Give extra time:** `./grant.sh free 60`
+**Free time** (from the bank you award): everything opens except adult sites,
+sites you blocked forever, and his own self-block list. He chooses when to spend
+it; ending early refunds the unused minutes.
 
-**Check what's happening:** `./status.sh` — or have Adam open
-`http://localhost:8765` on his browser.
+**His buttons** (status page, `http://localhost:8765`, panel button "My Computer"):
+Start/End free time · 🚨 Hey Brother, look now (10-min pass while you decide;
+none for adult-suspect or forever-blocked sites) · Request a rule (N min/day,
+time window, free-time-only, always allow) · his free-time self-block list.
 
-**Add a school site to the whitelist:** Edit
-[config/lists/work/allowed.txt](config/lists/work/allowed.txt), run
-`./deploy.sh`.
+**Your review** (`./review.sh`): per site, b block forever · a allow forever ·
+f free time only · m N min/day · w time window · s stop asking. Judged sites
+never come back.
 
----
+**Still observed:** screenshots, per-site minutes with categories, app time,
+VPN use, the blocked list with "while on". SafeSearch stays forced (it backs
+his adult rules and blocks nothing).
 
-## How it works
-
-A Python daemon runs as root via systemd on Adam's machine. Every 53 seconds:
-
-1. Checks `computer_hours` — outside those hours the screen locks, full stop
-2. Checks for an active grant (your manual override)
-3. In **budget mode**: determines if free time is counting based on activity
-4. Writes rules to a JSON file picked up by the local mitmproxy
-5. Enforces `/etc/hosts` blocks, kills blocked apps, tracks time
-
-**Two blocking tiers:**
-
-| Tier | When active |
-|---|---|
-| `always/` | 24/7, every mode — adult sites, Reddit |
-| `work/` | Whitelist-only during work mode. Not on the list = blocked. |
-
-**Budget mode:** Adam gets a daily pool of free minutes. The timer only runs
-when he's doing non-whitelisted activity (free sites, free apps, or VPN).
-Doing homework on whitelisted school sites doesn't cost budget.
-
-**Proxy:** mitmproxy intercepts all HTTP/HTTPS traffic so URL-path rules
-work (e.g. blocking youtube.com/shorts while allowing youtube.com). Forced
-safe search is applied to Google, Bing, DuckDuckGo, Yahoo, and Brave.
-
----
-
-## Config files
-
-```
-config/
-├── schedule.yaml                  ← main config (hours, budget, limits)
-└── lists/
-    ├── always/
-    │   ├── blocked/               ← domains blocked 24/7 (adult.txt, reddit.txt)
-    │   ├── blocked_apps.txt       ← apps killed 24/7
-    │   └── urls.txt               ← URL patterns blocked 24/7
-    └── work/
-        ├── allowed.txt            ← THE whitelist (only these pass in work mode)
-        ├── blocked_apps.txt       ← apps killed during work mode
-        └── urls.txt               ← URL patterns blocked during work mode
-```
+**Files:** word lists in [config/lists/self/](config/lists/self/) (edit + deploy).
+Runtime state on the Pi in `/var/lib/adam-control/self/` (root-only): rules.txt,
+hard_log.txt, sealed_adult_log.txt, bank.json, alerts/requests, passes.
 
 ---
 
@@ -139,13 +123,3 @@ exit   # back to your machine
 > to copy files directly, then SSH in and run the installer from `~/parental-controls`.
 
 ---
-
-## Adam's status page
-
-He can bookmark `http://localhost:8765` in his browser. Shows:
-- Current mode and whether free time is counting
-- What's triggering the budget (exact site or app)
-- Budget remaining with progress bar
-- Per-site and per-app limits
-- Ranked list of all domains visited today — school sites marked green,
-  unknown sites that triggered free time marked orange ("Tell Dad")

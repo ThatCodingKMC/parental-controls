@@ -1,0 +1,16 @@
+# Game / short-video words — score 7, blocked outside free time.
+# Matched against whole parts of the site name (crazygames.com, agar.io).
+reels
+tiktok
+shorts
+crazygames
+yepi
+poki
+friv
+addictinggames
+agar
+slither
+roblox
+twitch
+game
+games

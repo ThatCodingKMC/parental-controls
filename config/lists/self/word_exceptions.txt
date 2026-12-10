@@ -1,0 +1,10 @@
+# Innocent words that contain adult words. Blanked out before rank checks.
+essex
+sussex
+middlesex
+wessex
+sexton
+sextant
+sextet
+sextuple
+stripe
