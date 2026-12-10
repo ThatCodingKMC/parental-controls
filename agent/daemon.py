@@ -5,7 +5,7 @@ adam-control daemon — runs as root via systemd on Adam's computer.
 Every check_interval seconds it:
   1. Loads config + list files
   2. Determines mode: locked / work / free
-     - Grant overrides schedule/budget (but not computer_hours lock)
+     - Grant overrides schedule/budget (computer_hours lock only if nolock)
      - mode_strategy: "schedule" → clock-based windows
      - mode_strategy: "budget"   → free-time pool depleted by active session time
   3. Writes proxy_rules.json (picked up by the mitmproxy addon within 5s)
@@ -251,14 +251,15 @@ def _budget_mode(config: dict, username: str) -> str:
 def current_mode(config: dict, username: str) -> str:
     """
     Priority:
-      1. Outside computer_hours → locked  (grants cannot override)
+      1. Outside computer_hours → locked  (only a nolock grant overrides)
       2. Active grant           → grant mode
       3. mode_strategy          → schedule or budget
     """
-    if not _is_on_hours(config):
+    active = grant_mod.active_grant()
+    # A grant awarded with "nolock" also lifts the overnight computer_hours lock.
+    if not _is_on_hours(config) and not (active and active.get("nolock")):
         return "locked"
 
-    active = grant_mod.active_grant()
     if active:
         m = active.get("mode", "work")
         if m in ("free", "work"):

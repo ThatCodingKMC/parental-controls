@@ -6,6 +6,7 @@ Runs on Adam's machine (as root).
 Usage:
   python3 grant.py free 60        — give 60 min of free time from now
   python3 grant.py free 60 +      — extend current free grant by 60 min
+  python3 grant.py free 1440 + nolock — also lift the overnight lock while it runs
   python3 grant.py work 30        — force work mode for 30 min
   python3 grant.py clear          — remove grant, return to normal schedule
   python3 grant.py status         — show current grant
@@ -65,22 +66,27 @@ def _until_str(minutes: int, extend: bool) -> str:
     return (base + timedelta(minutes=minutes)).isoformat(timespec="seconds")
 
 
-def cmd_grant(mode: str, minutes: int, extend: bool):
+def cmd_grant(mode: str, minutes: int, extend: bool, nolock: bool = False):
     existing = _load()
+    # Keep an existing nolock grant nolock when more time is stacked onto it.
+    nolock = nolock or (extend and bool(existing.get("nolock")))
     if mode == "free" and extend and existing.get("paused"):
         # Adding to paused time: bank it, stay paused — he starts it himself.
         total = int(existing.get("remaining", 0)) + minutes * 60
-        _save({"mode": "free", "paused": True, "remaining": total})
+        _save({"mode": "free", "paused": True, "remaining": total, **({"nolock": True} if nolock else {})})
         print(f"Added {minutes} min to his paused free time ({total // 60} min saved, still paused)")
         _tell_adam(f"🎉 You earned {minutes} min of free time",
                    f"You have {total // 60} min saved. Press Free Time to start it.")
         return
     until = _until_str(minutes, extend)
     data = {"mode": mode, "until": until}
+    if nolock:
+        data["nolock"] = True
     _save(data)
     until_dt = datetime.fromisoformat(until)
     action = "Extended" if extend else "Granted"
-    print(f"{action}: {mode} mode until {until_dt.strftime('%H:%M:%S')} ({minutes} min)")
+    print(f"{action}: {mode} mode until {until_dt.strftime('%a %H:%M:%S')} ({minutes} min)"
+          + (" — overnight lock lifted" if nolock else ""))
     if mode == "free":
         _tell_adam(f"🎉 You earned {minutes} min of free time",
                    f"Free time until {until_dt.strftime('%-I:%M %p')}.")
@@ -125,7 +131,8 @@ def pause() -> int | None:
     if left <= 0:
         _clear()
         return None
-    _save({"mode": "free", "paused": True, "remaining": left})
+    _save({"mode": "free", "paused": True, "remaining": left,
+           **({"nolock": True} if g.get("nolock") else {})})
     return left
 
 
@@ -140,7 +147,8 @@ def resume() -> datetime | None:
         _clear()
         return None
     until = datetime.now().replace(microsecond=0) + timedelta(seconds=left)
-    _save({"mode": "free", "until": until.isoformat(timespec="seconds")})
+    _save({"mode": "free", "until": until.isoformat(timespec="seconds"),
+           **({"nolock": True} if data.get("nolock") else {})})
     return until
 
 
@@ -168,7 +176,8 @@ def cmd_status():
             _clear()
             return
         remaining = int((until_dt - now).total_seconds() // 60)
-        print(f"Active grant: {mode.upper()} mode until {until_dt.strftime('%H:%M:%S')} ({remaining} min remaining)")
+        print(f"Active grant: {mode.upper()} mode until {until_dt.strftime('%a %H:%M:%S')} ({remaining} min remaining)"
+              + (" — overnight lock lifted" if data.get("nolock") else ""))
     else:
         print(f"Active grant: {mode.upper()} mode (indefinite — use 'clear' to remove)")
 
@@ -216,8 +225,8 @@ def main():
         except ValueError:
             print("Minutes must be a number.")
             sys.exit(1)
-        extend = len(args) >= 3 and args[2] == "+"
-        cmd_grant(cmd, minutes, extend)
+        extend = "+" in args[2:]
+        cmd_grant(cmd, minutes, extend, nolock="nolock" in args[2:])
     else:
         print(f"Unknown command: {cmd}")
         print(__doc__)
